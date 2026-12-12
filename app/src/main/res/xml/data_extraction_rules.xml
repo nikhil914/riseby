@@ -2,8 +2,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="riseby.xml" />
+        <include domain="device_sharedpref" path="riseby.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="riseby.xml" />
+        <include domain="device_sharedpref" path="riseby.xml" />
     </device-transfer>
 </data-extraction-rules>

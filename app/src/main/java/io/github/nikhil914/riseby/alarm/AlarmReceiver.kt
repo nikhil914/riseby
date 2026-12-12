@@ -3,6 +3,8 @@ package io.github.nikhil914.riseby.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
+import io.github.nikhil914.riseby.data.Repo
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -22,6 +24,9 @@ class AlarmReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        AlarmScheduler.rescheduleAll(context, afterBoot = intent.action == Intent.ACTION_BOOT_COMPLETED)
+        val boot = intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED || intent.action == Intent.ACTION_BOOT_COMPLETED
+        val bootCount = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+        val afterBoot = boot && Repo.get(context).markBoot(bootCount)
+        AlarmScheduler.rescheduleAll(context, afterBoot)
     }
 }

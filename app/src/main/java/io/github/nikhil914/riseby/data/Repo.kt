@@ -13,7 +13,7 @@ import java.time.LocalDateTime
 /** Single source of truth for alarms, wake sessions and settings, stored in SharedPreferences. */
 class Repo private constructor(context: Context) {
 
-    private val prefs: SharedPreferences = context.getSharedPreferences("riseby", Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = openPrefs(context)
 
     private val _alarms = MutableStateFlow(loadAlarms())
     val alarms: StateFlow<List<Alarm>> = _alarms
@@ -62,6 +62,15 @@ class Repo private constructor(context: Context) {
         val s = transform(_settings.value)
         prefs.edit().putString("settings", s.toJson().toString()).apply()
         _settings.value = s
+    }
+
+    /** True the first time it sees this boot; both boot broadcasts arrive on every boot. */
+    @Synchronized
+    fun markBoot(bootCount: Int): Boolean {
+        if (bootCount < 0) return true
+        if (prefs.getInt("bootCount", -1) == bootCount) return false
+        prefs.edit().putInt("bootCount", bootCount).commit()
+        return true
     }
 
     var savedAlarmVolume: Int
@@ -115,7 +124,19 @@ class Repo private constructor(context: Context) {
     }.getOrDefault(Settings())
 
     companion object {
+        private const val NAME = "riseby"
+
         @Volatile private var instance: Repo? = null
+
+        // Alarms have to ring after a reboot before the first unlock, so the data lives in
+        // device-protected storage. Older installs keep it in credential storage; move it once.
+        private fun openPrefs(context: Context): SharedPreferences {
+            val storage = context.createDeviceProtectedStorageContext()
+            if (storage.getSharedPreferences(NAME, Context.MODE_PRIVATE).all.isEmpty()) {
+                storage.moveSharedPreferencesFrom(context, NAME)
+            }
+            return storage.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+        }
 
         fun get(context: Context): Repo = instance ?: synchronized(this) {
             instance ?: Repo(context.applicationContext).also { instance = it }
